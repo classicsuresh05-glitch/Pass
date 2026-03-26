@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container">
+    <!-- Dashboard Header -->
+    <div class="dash-header">
+        <div>
+            <h1>👋 Welcome, {{ user['full_name'] }}</h1>
+            <p>Manage your travel pass applications</p>
+        </div>
+        <span class="user-badge">{{ user['username'] }}</span>
+    </div>
+
+    <!-- User Stats -->
+    <div class="stats-grid">
+        <div class="stat-card passes">
+            <p class="stat-label">Total Applications</p>
+            <p class="stat-value cyan">{{ total }}</p>
+            <p class="stat-sub">All pass requests</p>
+        </div>
+        <div class="stat-card revenue">
+            <p class="stat-label">Approved</p>
+            <p class="stat-value green">{{ approved }}</p>
+            <p class="stat-sub">Active passes</p>
+        </div>
+        <div class="stat-card pending">
+            <p class="stat-label">Pending</p>
+            <p class="stat-value yellow">{{ pending }}</p>
+            <p class="stat-sub">Awaiting review</p>
+        </div>
+        <div class="stat-card users">
+            <p class="stat-label">Total Spent</p>
+            <p class="stat-value blue">₹{{ total_spent }}</p>
+            <p class="stat-sub">On approved passes</p>
+        </div>
+    </div>
+
+    <!-- Two Column Layout -->
+    <div class="grid-2">
+        <!-- Apply New Pass Form -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="section-title">📝 Apply for New Pass</h3>
+            </div>
+            <div class="card-body">
+                <form action="/apply_pass" method="POST">
+                    <div class="form-group">
+                        <label for="zone_id">Select Travel Zone</label>
+                        <select name="zone_id" id="zone_id" class="form-control" required>
+                            <option value="">-- Choose Zone --</option>
+                            {% for zone in zones %}
+                            <option value="{{ zone['id'] }}">{{ zone['name'] }} — ₹{{ zone['price'] }} ({{ zone['duration_days'] }} days)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="travel_date">Travel Start Date</label>
+                        <input type="date" name="travel_date" id="travel_date" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="purpose">Purpose of Travel</label>
+                        <textarea name="purpose" id="purpose" class="form-control" placeholder="Briefly describe your travel purpose..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Submit Application</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Profile Card -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="section-title">👤 My Profile</h3>
+            </div>
+            <div class="card-body">
+                <div class="profile-info">
+                    <div class="info-item">
+                        <span class="info-label">Full Name</span>
+                        <span class="info-value">{{ user['full_name'] }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Username</span>
+                        <span class="info-value">{{ user['username'] }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Email</span>
+                        <span class="info-value">{{ user['email'] }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Phone</span>
+                        <span class="info-value">{{ user['phone'] or 'Not set' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Member Since</span>
+                        <span class="info-value">{{ user['created_at'][:10] }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Account Type</span>
+                        <span class="info-value">Traveller</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Zones -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-header">
+            <h3 class="section-title">🗺️ Available Travel Zones</h3>
+        </div>
+        <div class="card-body">
+            {% for zone in zones %}
+            <div class="zone-mini">
+                <div>
+                    <strong>{{ zone['name'] }}</strong>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">{{ zone['description'] }} &bull; {{ zone['duration_days'] }} days validity</p>
+                </div>
+                <span style="font-weight: 700; color: var(--accent);">₹{{ zone['price'] }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- My Passes Table -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="section-title">📋 My Pass Applications</h3>
+            <span class="section-count">{{ total }} total</span>
+        </div>
+        <div class="card-body table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Pass ID</th>
+                        <th>Zone</th>
+                        <th>Travel Date</th>
+                        <th>Purpose</th>
+                        <th>Price</th>
+                        <th>Applied On</th>
+                        <th>Status</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in passes %}
+                    <tr>
+                        <td><strong>#PASS-{{ p['id'] }}</strong></td>
+                        <td>{{ p['zone_name'] }}</td>
+                        <td>{{ p['travel_date'] or '—' }}</td>
+                        <td>{{ p['purpose'] or '—' }}</td>
+                        <td style="font-weight: 600;">₹{{ p['price'] }}</td>
+                        <td>{{ p['application_date'][:10] }}</td>
+                        <td>
+                            <span class="badge badge-{{ p['status'].lower() }}">{{ p['status'] }}</span>
+                        </td>
+                        <td>{{ p['admin_remarks'] or '—' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <div class="empty-icon">🎫</div>
+                                <p>You haven't applied for any passes yet.<br>Use the form above to get started!</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

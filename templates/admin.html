@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container">
+    <!-- Admin Header -->
+    <div class="dash-header">
+        <div>
+            <h1>🛡️ Admin Dashboard</h1>
+            <p>System analytics, pass management &amp; user overview</p>
+        </div>
+        <span class="admin-badge">Admin: {{ session['username'] }}</span>
+    </div>
+
+    <!-- Revenue + Key Stats -->
+    <div class="stats-grid">
+        <div class="stat-card revenue">
+            <p class="stat-label">Total Revenue</p>
+            <p class="stat-value green">₹{{ total_revenue }}</p>
+            <p class="stat-sub">From approved passes</p>
+        </div>
+        <div class="stat-card users">
+            <p class="stat-label">Registered Users</p>
+            <p class="stat-value blue">{{ total_users }}</p>
+            <p class="stat-sub">Active accounts</p>
+        </div>
+        <div class="stat-card passes">
+            <p class="stat-label">Total Passes</p>
+            <p class="stat-value cyan">{{ total_passes }}</p>
+            <p class="stat-sub">All applications</p>
+        </div>
+        <div class="stat-card pending">
+            <p class="stat-label">Pending Review</p>
+            <p class="stat-value yellow">{{ pending_count }}</p>
+            <p class="stat-sub">Awaiting action</p>
+        </div>
+    </div>
+
+    <!-- Analytics Row -->
+    <div class="grid-2">
+        <!-- Status Breakdown -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="section-title">📊 Status Breakdown</h3>
+            </div>
+            <div class="card-body">
+                <!-- Approved -->
+                <div style="margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+                        <span style="font-size: 0.9rem;">✅ Approved</span>
+                        <span style="font-weight: 700; color: var(--success);">{{ approved_count }}</span>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-bar-fill progress-green" style="width: {{ (approved_count / total_passes * 100) if total_passes > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+                <!-- Pending -->
+                <div style="margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+                        <span style="font-size: 0.9rem;">⏳ Pending</span>
+                        <span style="font-weight: 700; color: var(--warning);">{{ pending_count }}</span>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-bar-fill progress-yellow" style="width: {{ (pending_count / total_passes * 100) if total_passes > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+                <!-- Rejected -->
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+                        <span style="font-size: 0.9rem;">❌ Rejected</span>
+                        <span style="font-weight: 700; color: var(--danger);">{{ rejected_count }}</span>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-bar-fill progress-red" style="width: {{ (rejected_count / total_passes * 100) if total_passes > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Revenue by Zone -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="section-title">💰 Revenue by Zone</h3>
+            </div>
+            <div class="card-body">
+                {% if zone_revenue %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Zone</th>
+                            <th style="text-align: center;">Passes</th>
+                            <th style="text-align: right;">Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for zr in zone_revenue %}
+                        <tr>
+                            <td><strong>{{ zr['name'] }}</strong></td>
+                            <td style="text-align: center;">{{ zr['pass_count'] }}</td>
+                            <td style="text-align: right; font-weight: 700; color: var(--success);">₹{{ zr['revenue'] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">💰</div>
+                    <p>No revenue data yet.<br>Approve passes to see zone revenue.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Zone Management -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-header">
+            <h3 class="section-title">🗺️ Zone Management</h3>
+            <span class="section-count">{{ zones|length }} zones</span>
+        </div>
+        <div class="card-body table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Zone Name</th>
+                        <th>Description</th>
+                        <th>Price</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for zone in zones %}
+                    <tr>
+                        <td><strong>{{ zone['name'] }}</strong></td>
+                        <td>{{ zone['description'] }}</td>
+                        <td style="font-weight: 600;">₹{{ zone['price'] }}</td>
+                        <td>{{ zone['duration_days'] }} days</td>
+                        <td>
+                            {% if zone['is_active'] %}
+                                <span class="badge badge-active">Active</span>
+                            {% else %}
+                                <span class="badge badge-inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('toggle_zone', zone_id=zone['id']) }}" class="btn btn-sm btn-outline">
+                                {% if zone['is_active'] %}Deactivate{% else %}Activate{% endif %}
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Registered Users -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-header">
+            <h3 class="section-title">👥 Registered Users</h3>
+            <span class="section-count">{{ total_users }} users</span>
+        </div>
+        <div class="card-body table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Passes</th>
+                        <th>Joined</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in all_users %}
+                    <tr>
+                        <td><strong>{{ u['full_name'] }}</strong></td>
+                        <td>{{ u['username'] }}</td>
+                        <td>{{ u['email'] }}</td>
+                        <td>{{ u['phone'] or '—' }}</td>
+                        <td style="text-align: center;">{{ u['pass_count'] }}</td>
+                        <td>{{ u['created_at'][:10] }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-icon">👥</div>
+                                <p>No registered users yet.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- All Pass Applications -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="section-title">📋 All Pass Applications</h3>
+            <span class="section-count">{{ total_passes }} total</span>
+        </div>
+        <div class="card-body table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Contact</th>
+                        <th>Zone</th>
+                        <th>Price</th>
+                        <th>Travel Date</th>
+                        <th>Purpose</th>
+                        <th>Applied</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td><strong>#{{ app['id'] }}</strong></td>
+                        <td>
+                            <strong>{{ app['full_name'] }}</strong><br>
+                            <span style="font-size: 0.78rem; color: var(--text-muted);">@{{ app['username'] }}</span>
+                        </td>
+                        <td>
+                            <span style="font-size: 0.85rem;">{{ app['email'] }}</span><br>
+                            <span style="font-size: 0.78rem; color: var(--text-muted);">{{ app['phone'] or '—' }}</span>
+                        </td>
+                        <td>{{ app['zone_name'] }}</td>
+                        <td style="font-weight: 600;">₹{{ app['price'] }}</td>
+                        <td>{{ app['travel_date'] or '—' }}</td>
+                        <td style="max-width: 150px;">{{ app['purpose'] or '—' }}</td>
+                        <td>{{ app['application_date'][:10] }}</td>
+                        <td>
+                            <span class="badge badge-{{ app['status'].lower() }}">{{ app['status'] }}</span>
+                        </td>
+                        <td>
+                            {% if app['status'] == 'Pending' %}
+                            <div class="action-btns">
+                                <a href="{{ url_for('approve_pass', pass_id=app['id']) }}" class="btn btn-success">✓ Approve</a>
+                                <a href="{{ url_for('reject_pass', pass_id=app['id']) }}" class="btn btn-danger">✗ Reject</a>
+                            </div>
+                            {% elif app['status'] == 'Approved' %}
+                                <span style="font-size: 0.8rem; color: var(--text-muted);">Reviewed {{ app['reviewed_at'][:10] if app['reviewed_at'] else '' }}</span>
+                            {% else %}
+                                <span style="font-size: 0.8rem; color: var(--text-muted);">Reviewed {{ app['reviewed_at'][:10] if app['reviewed_at'] else '' }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="10">
+                            <div class="empty-state">
+                                <div class="empty-icon">📋</div>
+                                <p>No pass applications yet.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

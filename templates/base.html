@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Travel E-Pass System</title>
+    <meta name="description" content="Digital travel pass management system — apply, track, and manage your travel passes online.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <!-- Flash Messages -->
+    <div class="flash-messages">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Navbar -->
+    <nav>
+        <a href="/" class="logo">
+            <div class="logo-icon">🎫</div>
+            <span>E-Pass</span>
+        </a>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            {% if 'user_id' in session %}
+                {% if session.get('role') == 'admin' %}
+                    <a href="/admin">Admin Panel</a>
+                {% else %}
+                    <a href="/dashboard">My Dashboard</a>
+                {% endif %}
+                <a href="/logout" class="btn-nav">Logout</a>
+            {% else %}
+                <a href="/login">Login</a>
+                <a href="/register" class="btn-nav">Sign Up</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+    <footer>
+        <p>&copy; 2025 Online Travel E-Pass System &mdash; All rights reserved.</p>
+    </footer>
+</body>
+</html>
